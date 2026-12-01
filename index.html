@@ -69,6 +69,7 @@ ol{padding-left:22px;margin:0}li{margin-bottom:8px}
 <div class="opt"><span class="mute">ไจโร</span><div class="seg"><button id="gyroBtn">เปิดไจโร</button><button id="invX">สลับซ้าย-ขวา</button><button id="invY">สลับขึ้น-ลง</button></div></div>
 <div class="opt"><span class="mute">ค่าที่จะจูน</span><div class="seg" id="tuneSeg"></div></div>
 <p class="warn" id="gyroMsg">ไจโรต้องอ่านเซนเซอร์ของเครื่อง ซึ่งหน้าที่เปิดในแอป Claude ถูกบล็อกไว้ ถ้ากด "เปิดไจโร" แล้วไม่ขยับ ให้เปิดไฟล์ HTML ของหน้านี้ในเบราว์เซอร์มือถือโดยตรง (ผ่านเว็บ https)</p>
+<p class="mute" id="gyroDiag" style="margin:6px 0">สัญญาณไจโร: ยังไม่เปิด</p>
 <div class="fig" id="fig"><canvas id="cv"></canvas></div>
 <div class="row">
 <button class="main" id="auto">ทดสอบจนกว่าค่าจะนิ่ง</button>
@@ -183,19 +184,27 @@ $('tuneSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('invX').addEventListener('click',()=>{inv.x=!inv.x;LS.set('codm_ix',inv.x?'1':'0');renderOpts()});
 $('invY').addEventListener('click',()=>{inv.y=!inv.y;LS.set('codm_iy',inv.y?'1':'0');renderOpts()});
 
-function onMotion(e){const r=e.rotationRate;if(!r||r.beta==null)return;gotMotion=true;
- const a=(screen.orientation&&screen.orientation.angle!=null)?screen.orientation.angle:(window.orientation||0);
- let yw,pt;
- if(a===90){yw=-r.beta;pt=-r.gamma}else if(a===270||a===-90){yw=r.beta;pt=r.gamma}else{yw=-r.gamma;pt=-r.beta}
- const dz=v=>Math.abs(v)<0.6?0:v;yawR=dz(yw);pitR=dz(pt)}
+const IOS=typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
+let grav={x:0,y:1,z:0},evN=0,gSeen=false;
+/* ใช้ทิศแรงโน้มถ่วงหาแกน "หันซ้าย-ขวา" กับ "ก้ม-เงย" จริง ไม่ว่าถือแนวไหนหรือล็อกหมุนจอไว้ */
+function onMotion(e){const r=e.rotationRate;if(!r||r.beta==null)return;gotMotion=true;evN++;
+ const g=e.accelerationIncludingGravity;
+ if(g&&g.x!=null){const f=IOS?-1:1,k=gSeen?0.15:1;gSeen=true;grav.x+=(f*g.x-grav.x)*k;grav.y+=(f*g.y-grav.y)*k;grav.z+=(f*g.z-grav.z)*k}
+ const gl=Math.hypot(grav.x,grav.y,grav.z)||1,gx=grav.x/gl,gy=grav.y/gl,gz=grav.z/gl;
+ const wx=r.beta||0,wy=r.gamma||0,wz=r.alpha||0;
+ let hx=gy,hy=-gx;const hl=Math.hypot(hx,hy);
+ const yw=-(wx*gx+wy*gy+wz*gz);
+ const pt=hl>0.2?(wx*hx+wy*hy)/hl:0;
+ const dz=v=>Math.abs(v)<0.8?0:v;yawR=dz(yw);pitR=dz(-pt);
+ if(evN%10===0)$('gyroDiag').textContent='สัญญาณไจโร '+evN+' ครั้ง · หันซ้าย-ขวา '+yw.toFixed(0)+'°/วิ · ก้ม-เงย '+pt.toFixed(0)+'°/วิ'}
 $('gyroBtn').addEventListener('click',async()=>{
  if(gyroOn){gyroOn=false;window.removeEventListener('devicemotion',onMotion);if(tune==='gyro')tune='finger';renderOpts();return}
  try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted')throw 0}}
  catch(err){$('gyroMsg').textContent='เครื่องไม่อนุญาตให้อ่านไจโร · ถ้าเปิดอยู่ในแอป Claude ให้เปิดไฟล์ HTML ในเบราว์เซอร์ (Safari/Chrome) ผ่าน https แทน';return}
- gotMotion=false;window.addEventListener('devicemotion',onMotion);gyroOn=true;renderOpts();
+ gotMotion=false;evN=0;gSeen=false;window.addEventListener('devicemotion',onMotion);gyroOn=true;renderOpts();
  $('gyroMsg').textContent='กำลังรอสัญญาณไจโร… ลองเอียงเครื่อง';
  setTimeout(()=>{if(!gyroOn)return;
-  if(gotMotion)$('gyroMsg').textContent='ไจโรทำงานแล้ว ถือเครื่องแนวนอนเหมือนเล่นเกม ถ้าทิศกลับด้านให้กด "สลับ"';
+  if(gotMotion){$('gyroMsg').textContent='ไจโรทำงานแล้ว เปิดซ้อมเปล่าให้แล้ว ลองหมุนตัวซ้าย-ขวา ถ้าเป้าไปผิดทางให้กด "สลับ"';if(mode==='idle')$('free').click()}
   else{$('gyroMsg').textContent='ไม่ได้รับสัญญาณไจโร หน้านี้ถูกบล็อกเซนเซอร์ (เกิดในแอป Claude) · เปิดไฟล์ HTML ในเบราว์เซอร์มือถือผ่าน https แทน';gyroOn=false;window.removeEventListener('devicemotion',onMotion);tune='finger';renderOpts()}},1500)});
 
 /* ----- สนาม ----- */
