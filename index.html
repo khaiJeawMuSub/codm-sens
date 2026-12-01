@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>หาความไว CODM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: สนามฝึกยิง ตรงไปตรงมา เหมือนเมนูตั้งค่าในเกม
+   IDEA: หน้าตั้งค่าความไวของ CODM (4 หมวด x 9 สโคป) + สนามยิงบอท
+   PICTURE: สนามฝึกเต็มความกว้าง เป้าเดิน + กากบาทกลางจอ ซูมตามสโคป
+   COLOUR/TYPE: เหล็กกล้าเข้ม + ทราย + แดงเป้า, Chakra Petch
+   LAYOUT: ค่าเริ่มแนะนำ > สนาม+ตัวเลือก > ผล > ตั้งค่าแบบในเกม > วิธียืนยัน */
+:root{color-scheme:light dark;--bg:light-dark(#efe8d8,#16181b);--panel:light-dark(#e3dac4,#202328);--ink:light-dark(#1b1c1e,#ece6d8);--mute:light-dark(#5e5a50,#a39d8e);--acc:#e8402f;--ok:light-dark(#1f7a4a,#4fd08a);--line:light-dark(#cbbf9f,#33373e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,4vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.band+.band{padding-top:0}
+h1{font-size:clamp(28px,6vw,46px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 10px}
+p{margin:0 0 10px;max-width:70ch}.mute{color:var(--mute);font-size:14px}
+.fig{position:relative;height:min(56vh,440px);min-height:300px;border-radius:14px;overflow:hidden;background:#0f1114;touch-action:none;user-select:none;-webkit-user-select:none}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+button{font:600 16px "Chakra Petch",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button.on{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{padding:0 12px;font-size:15px;min-height:40px}
+.opt{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 10px;align-items:center;margin:10px 0}
+@media(max-width:600px){.opt{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:14px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.big{font-size:clamp(30px,8vw,48px);font-weight:700;line-height:1.1;color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+.scroll{overflow-x:auto}
+.set{display:grid;grid-template-columns:44px minmax(0,1fr) 74px 44px;gap:8px;align-items:center;margin-bottom:12px}
+.set label{grid-column:1/-1;font-size:14px;color:var(--mute);margin-bottom:-6px}
+.set button{padding:0;font-size:22px}
+.set input[type=number]{font:600 18px "Chakra Petch";width:100%;min-height:44px;text-align:center;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px;margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 24px}
+ol{padding-left:22px;margin:0}li{margin-bottom:8px}
+.recline{font-size:17px;margin:6px 0}.recline b{color:var(--acc)}
+.warn{border-left:4px solid var(--acc);padding:8px 12px;background:var(--bg);border-radius:6px;font-size:15px}
+</style>
+</head>
+<body>
+<div class="band">
+<h1>หาความไว CODM ที่มือคุณตามบอทได้นิ่งที่สุด</h1>
+<div class="card">
+<h2>ตั้งค่านี้ก่อน แล้วค่อยทดสอบ (โหมด MP)</h2>
+<p>จุดเริ่มสำหรับเล่นนิ้วเป็นหลัก + ไจโรเบาๆ ครบ 4 หมวด 9 สโคปแบบในเกม เลื่อนตารางไปทางขวาเพื่อดูสโคปที่เหลือ</p>
+<div class="scroll"><table id="presetT"></table></div>
+<p class="mute" style="margin-top:8px">ค่ากล้อง/ยิงอิงช่วงที่ผู้เล่นใช้กันทั่วไป ไจโรเบากว่าคนเล่นไจโรเต็มตัวราว 30% ถ้าเปิดไจโร "เฉพาะ ADS" แถวมาตรฐานของไจโรไม่มีผล · ค่าเริ่มไม่ใช่ค่าที่ดีที่สุดของทุกคน ต้องจูนต่อ</p>
+<div class="row"><button class="main" id="usePreset">ใช้ค่านี้เป็นค่าเริ่ม</button><span class="mute">หรือใส่ค่าจริงของคุณในส่วน "ความไวของฉัน"</span></div>
+</div>
+</div>
+
+<div class="band">
+<h2>ทดสอบยิงบอท</h2>
+<div class="opt"><span class="mute">สโคป</span><div class="seg" id="scopeSeg"></div></div>
+<div class="opt"><span class="mute">สถานะ</span><div class="seg" id="stateSeg"></div></div>
+<div class="opt"><span class="mute">ไจโร</span><div class="seg"><button id="gyroBtn">เปิดไจโร</button><button id="invX">สลับซ้าย-ขวา</button><button id="invY">สลับขึ้น-ลง</button></div></div>
+<div class="opt"><span class="mute">ค่าที่จะจูน</span><div class="seg" id="tuneSeg"></div></div>
+<p class="warn" id="gyroMsg">ไจโรต้องอ่านเซนเซอร์ของเครื่อง ซึ่งหน้าที่เปิดในแอป Claude ถูกบล็อกไว้ ถ้ากด "เปิดไจโร" แล้วไม่ขยับ ให้เปิดไฟล์ HTML ของหน้านี้ในเบราว์เซอร์มือถือโดยตรง (ผ่านเว็บ https)</p>
+<div class="fig" id="fig"><canvas id="cv"></canvas></div>
+<div class="row">
+<button class="main" id="auto">ทดสอบจนกว่าค่าจะนิ่ง</button>
+<button id="stop" hidden>พอแล้ว ใช้ค่าล่าสุด</button>
+<button id="free">ซ้อมเปล่า</button>
+<span class="mute" id="status">ทดสอบทีละชุด ชุดละ 3 รอบ (รอบละ 8 วินาที) ไปเรื่อยๆ จนค่าที่ได้ 3 ชุดล่าสุดห่างกันไม่เกิน 3% (สูงสุด 8 ชุด)</span>
+</div>
+</div>
+
+<div class="band">
+<div class="grid">
+<div class="card">
+<h2>ผลทดสอบ</h2>
+<div class="scroll" style="max-height:360px;overflow-y:auto"><table>
+<thead><tr><th>ค่า</th><th>แม่น</th><th>ห่างเป้า</th><th>เลยเป้า</th><th>ยกนิ้ว</th></tr></thead>
+<tbody id="tb"></tbody></table></div>
+<p class="mute" style="margin-top:10px">แม่น = % เวลาที่กากบาทอยู่บนเป้า · เลยเป้า = ตอนพลาด กากบาทนำหน้าบอทกี่ % (เกิน 58% = ไวไป, ต่ำกว่า 32% = ช้าไป) · ระหว่างทดสอบจะซ่อนค่าไว้</p>
+</div>
+<div class="card">
+<h2>ค่าที่ควรตั้ง</h2>
+<div id="progBox"></div>
+<div id="recBox"><p>ทดสอบจนค่านิ่งแล้วตัวเลขจะขึ้นตรงนี้</p></div>
+<div class="fig" id="estFig" style="min-height:160px;height:160px;background:transparent;margin-top:10px" hidden><svg id="estSvg"></svg></div>
+<div class="row" id="applyRow" hidden><button class="main" id="apply">ใช้ค่าที่แนะนำ</button></div>
+</div>
+</div>
+</div>
+
+<div class="band">
+<div class="card">
+<h2>ความไวของฉัน (1–300 แบบในเกม)</h2>
+<div class="seg" id="tabs" style="margin-bottom:14px"></div>
+<div class="cols" id="sets"></div>
+<p class="mute">จำไว้ในเครื่องนี้ · − / + ปรับทีละ 1</p>
+</div>
+</div>
+
+<div class="band">
+<div class="grid">
+<div class="card">
+<h2>ยืนยันกับบอทในเกม</h2>
+<ol>
+<li>เข้าโหมดฝึก/ยิงบอท ใช้ปืนกับสโคปที่เล่นจริง</li>
+<li>ยืนนิ่ง เล็ง แล้วยิงตามบอทที่เดินซ้าย-ขวาสัก 10 วินาที</li>
+<li>บอทเปลี่ยนทิศแล้วเป้าเลย หรือเป้าสั่น → ลดค่าของสโคปนั้น 3–5</li>
+<li>ตามไม่ทัน ต้องยกนิ้วลากใหม่ → เพิ่ม 3–5</li>
+<li>"ไม่ยิง" คุมการหันหาเป้า "ตอนยิง" คุมการตามเป้าขณะกดยิง จูนตอนยิงก่อน</li>
+</ol>
+</div>
+<div class="card">
+<h2>ไจโรสำหรับคนเล่นนิดหน่อย</h2>
+<ol>
+<li>นิ้วทำงานหลัก ไจโรแค่ขยับเป้านิดๆ กับกดแรงดีด</li>
+<li>เอียงนิดเดียวแล้วเป้าเลย หรือมือสั่นแล้วเป้าสั่น → ลดไจโรของสโคปนั้นทีละ 5 (ไจโรตอนยิงทีละ 1–2)</li>
+<li>ต้องเอียงเยอะกว่าจะตามทัน → เพิ่มทีละเท่ากัน</li>
+<li>ถ้าเลยเป้าทั้งนิ้วและไจโร ลดไจโรก่อน</li>
+</ol>
+</div>
+</div>
+<p class="mute" style="margin-top:14px">ความเร็วในหน้านี้เทียบกับในเกมได้โดยประมาณ ใช้ผลเป็นทิศทาง (ขึ้น/ลงกี่หน่วย) แล้วยืนยันกับบอทในเกมทุกครั้ง</p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),fig=$('fig');
+const GR=[{k:'cam',t:'กล้อง (ไม่ยิง)'},{k:'fire',t:'ตอนยิง'},{k:'gyro',t:'ไจโร (ไม่ยิง)'},{k:'gfire',t:'ไจโรตอนยิง'}];
+const SC=[{k:'std',t:'มาตรฐาน',z:1},{k:'red',t:'เรดดอท/โฮโล',z:1.15},{k:'ads',t:'ADS',z:1.3},{k:'tac',t:'แท็กติก',z:1.6},{k:'snp',t:'สไนเปอร์',z:2.6},{k:'x3',t:'3x',z:1.9},{k:'x4',t:'4x',z:2.2},{k:'x6',t:'6x',z:2.6},{k:'x8',t:'8x',z:3}];
+const PRE={
+ cam:{std:65,red:85,ads:85,tac:120,snp:80,x3:85,x4:70,x6:40,x8:35},
+ fire:{std:70,red:88,ads:88,tac:123,snp:84,x3:90,x4:75,x6:40,x8:38},
+ gyro:{std:90,red:75,ads:70,tac:45,snp:40,x3:45,x4:35,x6:20,x8:12},
+ gfire:{std:15,red:20,ads:20,tac:10,snp:10,x3:10,x4:8,x6:8,x8:5}};
+const K=1.4,GK=7,R0=22,DUR=8;
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const copy=o=>JSON.parse(JSON.stringify(o));
+let V;try{V=JSON.parse(LS.get('codm_v2'))}catch(e){}
+if(!V||!V.gfire)V=copy(PRE);
+const save=()=>LS.set('codm_v2',JSON.stringify(V));
+const clamp=v=>Math.max(1,Math.min(300,Math.round(v)));
+let tab='fire',scope=LS.get('codm_scope2')||'ads',fireState=true,tune='finger';
+let gyroOn=false,gotMotion=false,yawR=0,pitR=0,inv={x:LS.get('codm_ix')==='1',y:LS.get('codm_iy')==='1'};
+const sName=k=>SC.find(s=>s.k===k).t;
+const fGroup=()=>fireState?'fire':'cam',gGroup=()=>fireState?'gfire':'gyro';
+const tGroup=()=>tune==='finger'?fGroup():gGroup();
+
+$('presetT').innerHTML='<thead><tr><th></th>'+SC.map(s=>'<th>'+s.t+'</th>').join('')+'</tr></thead><tbody>'+GR.map(g=>'<tr><td>'+g.t+'</td>'+SC.map(s=>'<td>'+PRE[g.k][s.k]+'</td>').join('')+'</tr>').join('')+'</tbody>';
+$('usePreset').addEventListener('click',()=>{V=copy(PRE);save();renderSets();draw(false);$('status').textContent='ตั้งค่าเริ่มแล้ว · เลือกสโคปแล้วกดเริ่มทดสอบ'});
+
+/* ----- ตั้งค่า ----- */
+function renderSets(){
+ $('tabs').innerHTML=GR.map(g=>'<button data-t="'+g.k+'" class="'+(g.k===tab?'on':'')+'">'+g.t+'</button>').join('');
+ $('sets').innerHTML=SC.map(s=>{const v=V[tab][s.k];return '<div class="set"><label for="n_'+s.k+'">'+s.t+'</label><button data-d="-1" data-s="'+s.k+'" aria-label="ลด '+s.t+'">−</button><input type="range" min="1" max="300" step="1" value="'+v+'" data-s="'+s.k+'" aria-label="'+s.t+'"><input type="number" id="n_'+s.k+'" min="1" max="300" step="1" inputmode="numeric" value="'+v+'" data-s="'+s.k+'"><button data-d="1" data-s="'+s.k+'" aria-label="เพิ่ม '+s.t+'">+</button></div>'}).join('')}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;renderSets()});
+function setVal(s,v,from){V[tab][s]=clamp(v);save();const n=$('n_'+s),row=n.parentNode;
+ if(from!=='range')row.querySelector('input[type=range]').value=V[tab][s];if(from!=='num')n.value=V[tab][s];
+ if(mode==='free')gains();if(!roundOn)draw(false)}
+$('sets').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(b)setVal(b.dataset.s,V[tab][b.dataset.s]+(+b.dataset.d))});
+$('sets').addEventListener('input',e=>{const t=e.target;if(!t.dataset.s)return;const v=parseFloat(t.value);if(isNaN(v))return;setVal(t.dataset.s,v,t.type==='range'?'range':'num')});
+
+/* ----- ตัวเลือกทดสอบ ----- */
+function renderOpts(){
+ $('scopeSeg').innerHTML=SC.map(s=>'<button data-s="'+s.k+'" class="'+(s.k===scope?'on':'')+'">'+s.t+'</button>').join('');
+ $('stateSeg').innerHTML='<button data-f="1" class="'+(fireState?'on':'')+'">ตอนยิง</button><button data-f="0" class="'+(!fireState?'on':'')+'">ไม่ยิง</button>';
+ $('tuneSeg').innerHTML='<button data-u="finger" class="'+(tune==='finger'?'on':'')+'">นิ้ว ('+GR.find(g=>g.k===fGroup()).t+')</button><button data-u="gyro" class="'+(tune==='gyro'?'on':'')+'" '+(gyroOn?'':'disabled')+'>ไจโร ('+GR.find(g=>g.k===gGroup()).t+')</button>';
+ $('gyroBtn').textContent=gyroOn?'ปิดไจโร':'เปิดไจโร';$('gyroBtn').classList.toggle('on',gyroOn);
+ $('invX').classList.toggle('on',inv.x);$('invY').classList.toggle('on',inv.y)}
+const locked=()=>mode==='test';
+$('scopeSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||locked())return;scope=b.dataset.s;LS.set('codm_scope2',scope);renderOpts();gains();if(!roundOn)draw(false)});
+$('stateSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||locked())return;fireState=b.dataset.f==='1';renderOpts();gains();if(!roundOn)draw(false)});
+$('tuneSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled||locked())return;tune=b.dataset.u;renderOpts()});
+$('invX').addEventListener('click',()=>{inv.x=!inv.x;LS.set('codm_ix',inv.x?'1':'0');renderOpts()});
+$('invY').addEventListener('click',()=>{inv.y=!inv.y;LS.set('codm_iy',inv.y?'1':'0');renderOpts()});
+
+function onMotion(e){const r=e.rotationRate;if(!r||r.beta==null)return;gotMotion=true;
+ const a=(screen.orientation&&screen.orientation.angle!=null)?screen.orientation.angle:(window.orientation||0);
+ let yw,pt;
+ if(a===90){yw=-r.beta;pt=-r.gamma}else if(a===270||a===-90){yw=r.beta;pt=r.gamma}else{yw=-r.gamma;pt=-r.beta}
+ const dz=v=>Math.abs(v)<0.6?0:v;yawR=dz(yw);pitR=dz(pt)}
+$('gyroBtn').addEventListener('click',async()=>{
+ if(gyroOn){gyroOn=false;window.removeEventListener('devicemotion',onMotion);if(tune==='gyro')tune='finger';renderOpts();return}
+ try{if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function'){const p=await DeviceMotionEvent.requestPermission();if(p!=='granted')throw 0}}
+ catch(err){$('gyroMsg').textContent='เครื่องไม่อนุญาตให้อ่านไจโร · ถ้าเปิดอยู่ในแอป Claude ให้เปิดไฟล์ HTML ในเบราว์เซอร์ (Safari/Chrome) ผ่าน https แทน';return}
+ gotMotion=false;window.addEventListener('devicemotion',onMotion);gyroOn=true;renderOpts();
+ $('gyroMsg').textContent='กำลังรอสัญญาณไจโร… ลองเอียงเครื่อง';
+ setTimeout(()=>{if(!gyroOn)return;
+  if(gotMotion)$('gyroMsg').textContent='ไจโรทำงานแล้ว ถือเครื่องแนวนอนเหมือนเล่นเกม ถ้าทิศกลับด้านให้กด "สลับ"';
+  else{$('gyroMsg').textContent='ไม่ได้รับสัญญาณไจโร หน้านี้ถูกบล็อกเซนเซอร์ (เกิดในแอป Claude) · เปิดไฟล์ HTML ในเบราว์เซอร์มือถือผ่าน https แทน';gyroOn=false;window.removeEventListener('devicemotion',onMotion);tune='finger';renderOpts()}},1500)});
+
+/* ----- สนาม ----- */
+let W=300,H=300,dpr=1;
+let mode='idle',plan=[],pi=0,results=[],stage=0,fGain=1,gGain=1,curV=0,roundOn=false,testG='fire',testScope='ads',testTune='finger';
+let cam={x:0,y:0},pcx=0,tg={x:0,y:0,vx:0,vy:0},segT=0,tRevs=0,clock=0,lastT=0,ptr=null,downs=0,avDir=0,revs=0,m=null;
+const zoom=()=>SC.find(s=>s.k===scope).z;
+function gains(){fGain=V[fGroup()][scope]/PRE[fGroup()][scope];gGain=V[gGroup()][scope]/PRE[gGroup()][scope]}
+function size(){dpr=devicePixelRatio||1;W=fig.clientWidth;H=fig.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(!roundOn)draw(false)}
+const ro=new ResizeObserver(size);ro.observe(fig);
+
+function resetWorld(){cam={x:0,y:0};pcx=0;tg={x:0,y:0,vx:0,vy:0};segT=0;tRevs=0;clock=0;downs=0;avDir=0;revs=0;m={tot:0,on:0,err:0,ahead:0,behind:0}}
+function newSeg(){
+ const z=zoom(),S=Math.max(110,W*0.26)/Math.sqrt(z),lim=W*0.35/z;const old=Math.sign(tg.vx);
+ let d=rnd()<0.7?-(old||1):(old||1);
+ if(Math.abs(tg.x)>lim)d=-Math.sign(tg.x);
+ tg.vx=rnd()<0.12?0:d*S*(0.8+rnd()*0.4);
+ tg.vy=(rnd()-0.5)*S*0.22;
+ if(Math.abs(tg.y)>H*0.12/z)tg.vy=-Math.sign(tg.y)*Math.abs(tg.vy);
+ if(old&&Math.sign(tg.vx)&&Math.sign(tg.vx)!==old)tRevs++;
+ segT=0.3+rnd()*0.6}
+let rnd=Math.random,seed=1;
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function startRound(){rnd=mode==='test'?mulberry(seed):Math.random;resetWorld();newSeg();roundOn=true;lastT=performance.now();requestAnimationFrame(loop)}
+function loop(now){
+ if(!roundOn)return;
+ const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;clock+=dt;
+ segT-=dt;if(segT<=0)newSeg();
+ tg.x+=tg.vx*dt;tg.y+=tg.vy*dt;
+ if(gyroOn){cam.x+=(inv.x?-1:1)*yawR*dt*GK*gGain;cam.y+=(inv.y?-1:1)*pitR*dt*GK*gGain}
+ const z=zoom(),r=R0/z,ex=tg.x-cam.x,ey=tg.y-cam.y,d=Math.hypot(ex,ey);
+ m.tot+=dt;m.err+=d/r*dt;if(d<r)m.on+=dt;
+ if(Math.abs(tg.vx)>1&&Math.abs(ex)>r*0.35){if(Math.sign(ex)===Math.sign(tg.vx))m.behind+=dt;else m.ahead+=dt}
+ const av=(cam.x-pcx)/dt;pcx=cam.x;
+ if(Math.abs(av)>60/z){const s=Math.sign(av);if(avDir&&s!==avDir)revs++;avDir=s}
+ draw(d<r);
+ if(mode==='test'&&clock>=DUR){endRound();return}
+ requestAnimationFrame(loop)}
+
+function draw(on){
+ const g=ctx,z=zoom();g.fillStyle='#0f1114';g.fillRect(0,0,W,H);
+ const hy=H*0.62-cam.y*0.3*z;
+ g.fillStyle='#1b1e22';g.fillRect(0,hy,W,H-hy);
+ g.strokeStyle='#2b2f35';g.lineWidth=1;
+ const sp=80*z,off=((-cam.x*z)%sp+sp)%sp;
+ for(let x=off-sp;x<W+sp;x+=sp){g.beginPath();g.moveTo(x,hy);g.lineTo(W/2+(x-W/2)*2.2,H);g.stroke()}
+ g.beginPath();g.moveTo(0,hy);g.lineTo(W,hy);g.stroke();
+ const sx=W/2+(tg.x-cam.x)*z,sy=H/2+(tg.y-cam.y)*z;
+ g.save();g.translate(sx,sy);g.scale(z/1.6+0.4,z/1.6+0.4);
+ g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(0,62,22,6,0,0,7);g.fill();
+ g.fillStyle='#c9b58a';g.beginPath();g.roundRect(-17,-18,34,78,10);g.fill();
+ g.fillStyle='#e0d0a6';g.beginPath();g.arc(0,-32,14,0,7);g.fill();
+ g.restore();
+ g.strokeStyle='rgba(232,64,47,.6)';g.lineWidth=2;g.beginPath();g.arc(sx,sy,R0,0,7);g.stroke();
+ if(z>1.5){const big=Math.max(W,H);g.strokeStyle='rgba(0,0,0,.85)';g.lineWidth=big;g.beginPath();g.arc(W/2,H/2,Math.min(W,H)*0.47+big/2,0,7);g.stroke()}
+ const cx=W/2,cy=H/2,c=on?'#4fd08a':'#e8402f';
+ g.strokeStyle=c;g.lineWidth=2.5;g.beginPath();
+ g.moveTo(cx-16,cy);g.lineTo(cx-6,cy);g.moveTo(cx+6,cy);g.lineTo(cx+16,cy);
+ g.moveTo(cx,cy-16);g.lineTo(cx,cy-6);g.moveTo(cx,cy+6);g.lineTo(cx,cy+16);g.stroke();
+ g.fillStyle=c;g.beginPath();g.arc(cx,cy,2,0,7);g.fill();
+ g.fillStyle='#ece6d8';g.font='600 15px "Chakra Petch",sans-serif';g.textAlign='left';
+ const info=sName(scope)+' · '+(fireState?'ตอนยิง ':'ไม่ยิง ')+V[fGroup()][scope]+(gyroOn?' · ไจโร '+V[gGroup()][scope]:'');
+ if(roundOn&&mode==='test'){g.fillText('ชุด '+(iter+1)+' · รอบ '+(pi+1)+'/3 · '+Math.max(0,DUR-clock).toFixed(1)+' วิ',14,26);g.fillText('แม่น '+Math.round(100*m.on/Math.max(0.01,m.tot))+'%',14,48)}
+ else if(roundOn){g.fillText('ซ้อมเปล่า · '+info,14,26)}
+ else{g.textAlign='center';g.fillText(mode==='test'?'แตะค้างแล้วลากเพื่อเริ่มรอบถัดไป':info,W/2,H-22)}}
+
+fig.addEventListener('pointerdown',e=>{
+ e.preventDefault();try{fig.setPointerCapture(e.pointerId)}catch(_){}
+ ptr={x:e.clientX,y:e.clientY};downs++;
+ if(mode==='test'&&!roundOn){curV=plan[pi];V[testG][testScope]=curV;gains();V[testG][testScope]=baseV;startRound();downs=1}});
+fig.addEventListener('pointermove',e=>{
+ if(!ptr||!roundOn)return;e.preventDefault();
+ cam.x+=(e.clientX-ptr.x)*K*fGain;cam.y+=(e.clientY-ptr.y)*K*fGain;ptr={x:e.clientX,y:e.clientY}});
+const up=()=>{ptr=null};fig.addEventListener('pointerup',up);fig.addEventListener('pointercancel',up);
+
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const score=r=>r.acc*100-r.err*5-r.lifts*1.5-r.jit*2;
+let baseV=0,est=0,step=0.15,iter=0,ests=[],MAXIT=8;
+function newBatch(){
+ const a=[clamp(est*(1-step)),clamp(est),clamp(est*(1+step))];
+ if(a[0]>=a[1])a[0]=Math.max(1,a[1]-1);if(a[2]<=a[1])a[2]=a[1]+1;
+ plan=shuffle(a);pi=0;seed=(Math.random()*1e9)|0}
+/* ถ่วงน้ำหนักชุดล่าสุดมากกว่า */
+function wfit(pts,deg){
+ const n=deg+1,A=[],B=[];for(let i=0;i<n;i++){A.push(new Array(n).fill(0));B.push(0)}
+ pts.forEach(p=>{const xs=[];for(let k=0;k<=2*deg;k++)xs.push(p.x**k);
+  for(let i=0;i<n;i++){B[i]+=p.w*p.y*xs[i];for(let j=0;j<n;j++)A[i][j]+=p.w*xs[i+j]}});
+ for(let c=0;c<n;c++){let piv=c;for(let r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[piv][c]))piv=r;
+  [A[c],A[piv]]=[A[piv],A[c]];[B[c],B[piv]]=[B[piv],B[c]];if(Math.abs(A[c][c])<1e-9)return null;
+  for(let r=0;r<n;r++){if(r===c)continue;const f=A[r][c]/A[c][c];for(let k=c;k<n;k++)A[r][k]-=f*A[c][k];B[r]-=f*B[c]}}
+ return B.map((b,i)=>b/A[i][i])}
+function updateEst(){
+ const pts=results.map(r=>({x:Math.log(r.v),w:Math.pow(0.8,iter-r.it),r:r}));
+ const cands=[],lo=est*(1-2*step),hi=est*(1+2*step);
+ const lin=wfit(pts.map(p=>({x:p.x,y:p.r.over,w:p.w})),1);
+ if(lin&&lin[1]>0.05)cands.push(Math.exp((0.45-lin[0])/lin[1]));
+ const q=wfit(pts.map(p=>({x:p.x,y:score(p.r),w:p.w})),2);
+ if(q&&q[2]<0)cands.push(Math.exp(-q[1]/(2*q[2])));
+ else{const cur=results.filter(r=>r.it===iter);cands.push(cur.reduce((a,r)=>score(r)>score(a)?r:a).v)}
+ const t=cands.map(v=>Math.min(hi,Math.max(lo,v))).reduce((a,b)=>a+b,0)/cands.length;
+ est=est+0.7*(t-est);ests.push(clamp(est));step=Math.max(0.05,step*0.75)}
+function spreadPct(){if(ests.length<3)return null;const l=ests.slice(-3);return (Math.max(...l)-Math.min(...l))/Math.min(...l)*100}
+function renderProg(){
+ if(mode!=='test'&&!ests.length){$('progBox').innerHTML='';return}
+ const sp=spreadPct(),dots=[0,1,2].map(i=>i<Math.min(3,ests.length)?'●':'○').join(' ');
+ $('progBox').innerHTML='<p><b>ชุดที่ '+(iter+(mode==='test'?1:0))+'</b> / สูงสุด '+MAXIT+' · ชุดที่เก็บแล้ว '+dots+'<br><span class="mute">ความต่างของค่า 3 ชุดล่าสุด: '+(sp==null?'ยังไม่ครบ 3 ชุด':sp.toFixed(1)+'% (ต้องไม่เกิน 3%)')+'</span></p>'}
+$('auto').addEventListener('click',()=>{
+ if(tune==='gyro'&&!gyroOn){$('status').textContent='เปิดไจโรก่อน';return}
+ roundOn=false;results=[];stage=0;mode='test';iter=0;ests=[];step=0.15;
+ testG=tGroup();testScope=scope;testTune=tune;baseV=V[testG][testScope];est=baseV;newBatch();
+ renderTable();renderProg();$('recBox').innerHTML='<p>กำลังทดสอบ '+GR.find(g=>g.k===testG).t+' · '+sName(testScope)+'…</p>';$('applyRow').hidden=true;$('estFig').hidden=true;$('stop').hidden=false;
+ $('status').textContent='ชุดที่ 1 · แตะสนามเพื่อเริ่ม (ซ่อนค่าไว้ไม่ให้ลำเอียง)';draw(false)});
+$('stop').addEventListener('click',()=>{if(mode!=='test')return;roundOn=false;
+ if(!ests.length){mode='idle';$('stop').hidden=true;$('status').textContent='หยุดแล้ว ยังไม่ครบ 1 ชุด เลยยังไม่มีค่าแนะนำ';renderTable();draw(false);return}
+ finish(false)});
+$('free').addEventListener('click',()=>{
+ if(mode==='free'){roundOn=false;mode='idle';$('status').textContent='หยุดซ้อมแล้ว';draw(false);return}
+ if(mode==='test')return;
+ mode='free';gains();tab=fGroup();renderSets();$('status').textContent='ซ้อมเปล่า · ปรับค่าด้านล่างระหว่างซ้อมได้ · กดอีกครั้งเพื่อหยุด';startRound()});
+
+function endRound(){roundOn=false;ptr=null;
+ results.push({v:curV,it:iter,acc:m.on/m.tot,err:m.err/m.tot,over:m.ahead/Math.max(0.001,m.ahead+m.behind),lifts:Math.max(0,downs-1),jit:Math.max(0,revs-tRevs)/m.tot});
+ pi++;
+ if(pi>=plan.length){
+  updateEst();iter++;const sp=spreadPct();
+  if(sp!=null&&sp<=3){finish(true);return}
+  if(iter>=MAXIT){finish(false);return}
+  newBatch();$('status').textContent='ชุดที่ '+iter+' เสร็จ · ค่ายังไม่นิ่ง ต่อชุดที่ '+(iter+1)+' · แตะสนามเพื่อเริ่ม (พักมือได้)'}
+ else $('status').textContent='ชุดที่ '+(iter+1)+' · เสร็จ '+pi+'/3 · แตะสนามเพื่อเริ่มรอบถัดไป';
+ renderTable();renderProg();gains();draw(false)}
+
+function renderTable(){
+ if(!results.length){$('tb').innerHTML='<tr><td colspan="5" class="mute">ยังไม่มีผล</td></tr>';return}
+ const hide=mode==='test';
+ $('tb').innerHTML=results.map((r,i)=>'<tr><td>'+(hide?'ชุด '+(r.it+1):r.v)+'</td><td>'+Math.round(r.acc*100)+'%</td><td>'+r.err.toFixed(1)+'×</td><td>'+Math.round(r.over*100)+'%</td><td>'+r.lifts+'</td></tr>').join('')}
+
+function drawEst(){
+ const box=$('estFig'),s=$('estSvg');box.hidden=false;
+ const d=()=>{const W2=s.clientWidth,H2=s.clientHeight;if(!W2)return;
+  const vals=[baseV].concat(ests),mn=Math.min(...vals)*0.97,mx=Math.max(...vals)*1.03,pl=34,pr=10,pt=12,pb=22;
+  const X=i=>pl+(W2-pl-pr)*(vals.length<2?0:i/(vals.length-1)),Y=v=>pt+(H2-pt-pb)*(1-(v-mn)/Math.max(1,mx-mn));
+  const line=vals.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+  s.innerHTML='<line x1="'+pl+'" x2="'+(W2-pr)+'" y1="'+Y(est)+'" y2="'+Y(est)+'" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="4 4"/>'
+   +'<path d="'+line+'" fill="none" stroke="#e8402f" stroke-width="2.5"/>'
+   +vals.map((v,i)=>'<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="4" fill="#e8402f"/>').join('')
+   +'<text x="0" y="'+(Y(mx/1.03)+4)+'" font-size="12" fill="currentColor">'+Math.round(mx/1.03)+'</text><text x="0" y="'+(Y(mn/0.97)+4)+'" font-size="12" fill="currentColor">'+Math.round(mn/0.97)+'</text>'
+   +'<text x="'+pl+'" y="'+(H2-4)+'" font-size="12" fill="currentColor">เริ่ม</text><text x="'+(W2-pr)+'" y="'+(H2-4)+'" font-size="12" fill="currentColor" text-anchor="end">ชุด '+ests.length+'</text>'};
+ d();if(!window._estRO){window._estRO=new ResizeObserver(d);window._estRO.observe(s)}}
+
+let REC=null;
+function finish(stable){
+ mode='idle';$('stop').hidden=true;
+ const l=ests.slice(-3).slice().sort((a,b)=>a-b),nv=l[Math.floor(l.length/2)];
+ const old=baseV,ratio=nv/old,pct=Math.round((ratio-1)*100),sp=spreadPct();
+ const near=results.filter(r=>r.it>=iter-2).reduce((a,r)=>Math.abs(r.v-nv)<Math.abs(a.v-nv)?r:a);
+ const why=[];
+ why.push(stable?'ค่านิ่งแล้วหลัง '+iter+' ชุด ('+results.length+' รอบ) ค่า 3 ชุดล่าสุดต่างกันแค่ '+sp.toFixed(1)+'%.':'ยังไม่นิ่งเต็มที่ ('+(sp==null?'ไม่ถึง 3 ชุด':'ต่างกัน '+sp.toFixed(1)+'%')+') ค่านี้ใช้ได้เป็นทิศทาง ลองทดสอบซ้ำอีกครั้งตอนมือสดๆ.');
+ why.push('ใกล้ค่านี้คุณแม่น '+Math.round(near.acc*100)+'% และตอนพลาดนำหน้าบอท '+Math.round(near.over*100)+'% (สมดุลอยู่ราว 45%).');
+ const pair={fire:'cam',cam:'fire',gyro:'gfire',gfire:'gyro'}[testG];
+ REC={g:testG,s:testScope,v:nv,pair:pair,pv:clamp(V[pair][testScope]*ratio)};
+ const gt=k=>GR.find(g=>g.k===k).t;
+ $('recBox').innerHTML='<div class="big">'+old+' → '+nv+'</div><p class="mute">'+gt(testG)+' · '+sName(testScope)+' ('+(pct>=0?'+':'')+pct+'%)</p>'
+  +'<div class="recline">ปรับคู่กัน '+gt(pair)+' · '+sName(testScope)+': '+V[pair][testScope]+' → <b>'+REC.pv+'</b></div>'
+  +'<p style="margin-top:10px">'+why.join(' ')+'</p><p class="mute">เส้นด้านล่างคือค่าประมาณหลังแต่ละชุด ยิ่งราบยิ่งนิ่ง</p>';
+ $('applyRow').hidden=false;$('status').textContent=stable?'ค่านิ่งแล้ว ดูค่าที่ควรตั้งด้านล่าง':'หยุดแล้ว ดูค่าล่าสุดด้านล่าง';
+ renderTable();renderProg();drawEst();gains();draw(false)}
+$('apply').addEventListener('click',()=>{if(!REC)return;V[REC.g][REC.s]=REC.v;V[REC.pair][REC.s]=REC.pv;save();tab=REC.g;renderSets();gains();
+ $('status').textContent='บันทึกค่าใหม่แล้ว · ทดสอบซ้ำเพื่อยืนยันได้';draw(false)});
+
+renderOpts();renderSets();renderTable();gains();size();
+}
+</script>
+</body>
+</html>
